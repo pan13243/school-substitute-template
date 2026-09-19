@@ -5001,8 +5001,8 @@ async function initApp() {
     if (metaRes.ok) {
       const metaJson = await metaRes.json();
       const meta = (metaJson.data || metaJson) || {};
-      if (meta.schoolName) schoolName = meta.schoolName;
-      if (meta.adminPwd) defaultAdminPwd = meta.adminPwd;
+      schoolName = meta.schoolName || '学校代课调课系统';
+      defaultAdminPwd = meta.adminPwd || defaultAdminPwd;
     }
   } catch (e) {}
 
