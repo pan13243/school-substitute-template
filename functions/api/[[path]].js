@@ -667,7 +667,7 @@ const DEFAULT_PRINCIPAL_PWD = 'principal888'; // 校长审批密码默认值（K
 
 async function getPrincipalPwd(env) {
   const stored = await getKV(env, 'principalPwd');
-  return stored || DEFAULT_PRINCIPAL_PWD;
+  return stored || (_schoolMeta && _schoolMeta.principalPwd) || DEFAULT_PRINCIPAL_PWD;
 }
 async function authPrincipal(headers, env) {
   const p = headers.get('x-principal-pwd') || '';
@@ -1151,9 +1151,13 @@ function json(data, status = 200) {
   });
 }
 
+// ============ 多租户 schoolMeta 缓存 ============
+let _schoolMeta = {};
+
 function authAdmin(headers) {
   const p = headers.get('x-admin-password') || headers.get('x-admin-pwd') || '';
-  return p === 'admin888';
+  const correct = (_schoolMeta && _schoolMeta.adminPwd) || 'admin888';
+  return p === correct;
 }
 
 // ============ 共享文件夹 (R2) v149 ============
@@ -1446,6 +1450,9 @@ export async function onRequest(context) {
   const url = new URL(request.url);
   const path = url.pathname;
   const method = request.method;
+
+  // 多租户：预加载 schoolMeta（校名/默认密码/到期时间）
+  _schoolMeta = await getKV(env, 'schoolMeta') || {};
   
   // CORS 预检
   if (method === 'OPTIONS') {
@@ -1460,6 +1467,9 @@ export async function onRequest(context) {
   }
   
   // 路由分发
+  if (path === '/api/school-meta') {
+    if (method === 'GET') return json({ success: true, data: _schoolMeta });
+  }
   if (path === '/api/teacher-wechat') {
     if (method === 'GET') return handleTeacherWechatGet(env);
     if (method === 'POST') return handleTeacherWechatSave(request, env);
