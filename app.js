@@ -24,6 +24,8 @@ if ('caches' in window) {
 // ══════════════════════════════════════════════════════
 let isAdmin   = false;
 let adminPwd   = '';
+let schoolName = '';
+let defaultAdminPwd = 'admin888';
 let currentPage = 'login';
 let scheduleData = null;   // { timetable, teacherAssignment, allTeachers, classes }
 let leaveRecords = [];
@@ -1011,7 +1013,7 @@ function showLeaveSlipModal({ leaveIds, teacherName, leaveType, reason, startDat
         modal.remove();
         toast('✅ 请假条已提交,等待校长审批', 'success');
         // 刷新本地 slipRecords,避免校长审批页看不到刚提交的请假条
-        try { const sr = await fetch('/api/leave-slips', { headers: { 'x-admin-pwd': adminPwd || 'admin888' } }); const sj = await sr.json(); if (sj.success) slipRecords = sj.data || []; } catch {}
+        try { const sr = await fetch('/api/leave-slips', { headers: { 'x-admin-pwd': adminPwd || defaultAdminPwd } }); const sj = await sr.json(); if (sj.success) slipRecords = sj.data || []; } catch {}
       } else {
         modal.querySelector('#slip-msg').textContent = j.error || '提交失败';
         btn.disabled = false; btn.textContent = '✍️ 提交请假条';
@@ -1270,7 +1272,7 @@ function renderLogin() {
     <div class="login-card">
       <div class="login-icon">🏫</div>
       <h1>代课调课系统</h1>
-      <p class="login-subtitle">施秉县双井镇中心小学</p>
+      <p class="login-subtitle">${schoolName}</p>
       <div class="login-tabs">
         <button class="tab-btn active" onclick="setLoginMode('teacher')">教师入口</button>
         <button class="tab-btn" onclick="setLoginMode('admin')">管理员入口</button>
@@ -1329,7 +1331,7 @@ function handleAdminLogin() {
   const pwd = $('login-pwd').value.trim();
   if (!pwd) return toast('请输入密码','warning');
   // 验证管理员密码
-  if (pwd !== 'admin888') {
+  if (pwd !== defaultAdminPwd) {
     return toast('密码错误,请重新输入','error');
   }
   adminPwd = pwd;
@@ -1438,7 +1440,7 @@ function renderAppShell() {
     <header class="topbar">
       <div class="topbar-left">
         <span class="topbar-icon">🏫</span>
-        <span class="topbar-title">施秉县双井镇中心小学</span>
+        <span class="topbar-title">${schoolName}</span>
         <span class="topbar-sub">代课调课系统</span>
       </div>
       <div class="topbar-right">
@@ -2812,7 +2814,7 @@ function showResetPrincipalPwdModal() {
     try {
       const r = await fetch('/api/principal-pwd', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'x-admin-pwd': adminPwd || 'admin888' },
+        headers: { 'Content-Type': 'application/json', 'x-admin-pwd': adminPwd || defaultAdminPwd },
         body: JSON.stringify({ newPassword: newPwd })
       });
       const j = await r.json();
@@ -3642,7 +3644,7 @@ async function exportSubKaoqin() {
   // 以请假条(slip)的 duration 为准
   let slipDurMap = {};
   try {
-    const slipRes = await fetch('/api/leave-slips', { headers: { 'x-admin-pwd': adminPwd || 'admin888' } });
+    const slipRes = await fetch('/api/leave-slips', { headers: { 'x-admin-pwd': adminPwd || defaultAdminPwd } });
     const slipData = slipRes.ok ? await slipRes.json() : null;
     if (slipData && Array.isArray(slipData.data)) {
       slipData.data.forEach(slip => {
@@ -3684,7 +3686,7 @@ async function exportSubKaoqin() {
   rows[1] = arr(15, ''); rows[1][0] = '(2025-2026学年度第二学期)';
   rows[2] = arr(15, ''); rows[2][0] = '  (2026年        月)';
   rows[3] = arr(15, ''); rows[3][7] = '登记人:                       ';
-  rows[4] = arr(15, ''); rows[4][0] = '学校(盖章):施秉县双井镇中心小学';
+  rows[4] = arr(15, ''); rows[4][0] = '学校(盖章):' + schoolName + '';
   rows[4][7] = '审核人:                            ';
   // 第 6 行(索引 5):表头(15 列,单行)
   rows[5] = arr(15, '');
@@ -3903,7 +3905,7 @@ async function saveExtraTeachers() {
   const names = (ta.value || '').split(/[\n,,、]+/).map(s => s.trim()).filter(Boolean);
   const r = await fetch('/api/extra-teachers', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-admin-pwd': adminPwd || 'admin888' },
+    headers: { 'Content-Type': 'application/json', 'x-admin-pwd': adminPwd || defaultAdminPwd },
     body: JSON.stringify({ teachers: names })
   });
   const data = await r.json().catch(() => ({}));
@@ -4853,9 +4855,9 @@ function renderSettingsPage(area) {
 
     <div class="card">
       <h3>i️ 关于本系统</h3>
-      <p>施秉县双井镇中心小学 · 代课调课系统 v1.0</p>
+      <p>${schoolName} · 代课调课系统 v1.0</p>
       <p class="text-muted">基于云端数据库,支持多端同步。不依赖主机电脑,随时随地访问。</p>
-      <p class="text-muted">默认管理员密码:<code>admin888</code></p>
+      <p class="text-muted">默认管理员密码:<code>${defaultAdminPwd}</code></p>
     </div>
   </div>`;
 }
@@ -4886,7 +4888,7 @@ async function testWxNotify() {
 // 加载教师企业微信账号配置
 async function loadTeacherWechat() {
   try {
-    const r = await fetch('/api/teacher-wechat', { headers: { 'x-admin-pwd': adminPwd || 'admin888' } });
+    const r = await fetch('/api/teacher-wechat', { headers: { 'x-admin-pwd': adminPwd || defaultAdminPwd } });
     const obj = await r.json();
     if (obj.success) {
       const map = obj.data || {};
@@ -4916,7 +4918,7 @@ async function saveTeacherWechat() {
   try {
     const r = await fetch('/api/teacher-wechat', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-admin-pwd': adminPwd || 'admin888' },
+      headers: { 'Content-Type': 'application/json', 'x-admin-pwd': adminPwd || defaultAdminPwd },
       body: JSON.stringify({ teacherWechatMap: map })
     });
     const obj = await r.json();
@@ -4993,6 +4995,17 @@ async function adminResetTeacherPwd(teacherName) {
 //  初始化
 // ═════════════════════════════════════════════════════════
 async function initApp() {
+  // 多租户：加载 schoolMeta（校名/默认密码）
+  try {
+    const metaRes = await fetch('/api/school-meta');
+    if (metaRes.ok) {
+      const metaJson = await metaRes.json();
+      const meta = (metaJson.data || metaJson) || {};
+      if (meta.schoolName) schoolName = meta.schoolName;
+      if (meta.adminPwd) defaultAdminPwd = meta.adminPwd;
+    }
+  } catch (e) {}
+
   // 恢复管理员身份
   const role = sessionStorage.getItem('role');
   if (role === 'admin') {
@@ -5125,7 +5138,7 @@ async function loadSlipAdminList() {
   if (!el) return;
   el.innerHTML = '<p style="color:#9CA3AF; text-align:center; padding:20px;">加载中...</p>';
   try {
-    const r = await fetch('/api/leave-slips', { headers: { 'x-admin-pwd': adminPwd || 'admin888' } });
+    const r = await fetch('/api/leave-slips', { headers: { 'x-admin-pwd': adminPwd || defaultAdminPwd } });
     const j = await r.json();
     if (!j.success) { el.innerHTML = '<p style="color:#DC2626; text-align:center;">加载失败</p>'; return; }
     const slips = (j.data || []).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
@@ -5206,7 +5219,7 @@ function showSlipPrintModal(slipId) {
         ${stampEl}
         <div style="text-align:center; margin-bottom:20px;">
           <div style="font-size:24px; font-weight:700; letter-spacing:6px;">请假条</div>
-          <div style="font-size:13px; color:#6B7280; margin-top:6px;">施秉县双井镇中心小学</div>
+          <div style="font-size:13px; color:#6B7280; margin-top:6px;">${schoolName}</div>
         </div>
         <table style="width:100%; border-collapse:collapse; font-size:15px; line-height:2;">
           <tr>
@@ -5283,7 +5296,7 @@ async function deleteSlip(slipId) {
   try {
     const r = await fetch(`/api/leave-slips/${slipId}`, {
       method: 'DELETE',
-      headers: { 'x-admin-pwd': adminPwd || 'admin888' }
+      headers: { 'x-admin-pwd': adminPwd || defaultAdminPwd }
     });
     const j = await r.json();
     if (j.success) {
@@ -5390,7 +5403,7 @@ function fmtBytes(b) {
 function sharedAuthHeaders() {
   const h = {};
   if (isAdmin) {
-    h['x-admin-pwd'] = adminPwd || 'admin888';
+    h['x-admin-pwd'] = adminPwd || defaultAdminPwd;
   } else if (principalAuthed) {
     h['x-principal-pwd'] = principalPwd || 'principal888';
   } else {
